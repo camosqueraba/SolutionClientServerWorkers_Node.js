@@ -2,6 +2,7 @@ import express from "express";
 import { body, validationResult } from "express-validator";
 import { validacionData } from "./../middlewares/validacionDatosSimulacion";
 import { SimuladoresController }   from "../controllers/simuladoresController";
+import { Inicializaciones } from "../utils/inicializaciones";
 
 
 export class SimuladoresRoutes {
@@ -9,8 +10,8 @@ export class SimuladoresRoutes {
   public router : express.Router;
   private simuladoresController: SimuladoresController;
 
-  constructor(simuladoresControllerParam: SimuladoresController) {
-      this.simuladoresController = simuladoresControllerParam;
+  constructor() {
+      this.simuladoresController = Inicializaciones.simuladoresController;
       
       this.router = express.Router();
 

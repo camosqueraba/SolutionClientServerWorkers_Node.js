@@ -1,6 +1,6 @@
 import { Server, Socket } from "socket.io";
 import { WorkerService } from "../services/workerService";
-import { GestorSimulaciones } from "../services/gestorSimulaciones";
+import { SimulacionesService } from "../services/simulacionesService";
 
 /**
  * Controller responsable de manejar
@@ -9,13 +9,13 @@ import { GestorSimulaciones } from "../services/gestorSimulaciones";
 export class WorkerController {
 
   constructor(
-    private readonly io: Server,
+    private readonly conexionSocket: Server,
     private readonly workerService: WorkerService,
-    private readonly dispatcher: GestorSimulaciones
+    private readonly dispatcher: SimulacionesService
   ) {}
 
   public register(): void {
-    this.io.on("connection", (socket: Socket) => {
+    this.conexionSocket.on("connection", (socket: Socket) => {
       console.log(`Worker conectado: ${socket.id}`);
 
       /**

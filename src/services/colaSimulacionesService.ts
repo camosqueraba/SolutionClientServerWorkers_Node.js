@@ -2,7 +2,7 @@ import e from 'express';
 import type { SimulacionDTO } from '../models/simulacionDTO';
 import { Mutex } from 'async-mutex';
 
-export class ColaSimulaciones {
+export class ColaSimulacionesService {
 
     private colaSimulaciones: Array<SimulacionDTO>;
     private mutex = new Mutex();
@@ -11,7 +11,7 @@ export class ColaSimulaciones {
         this.colaSimulaciones = [];
     }
 
-    async encolarSimulacion(simulacionDTO: SimulacionDTO): Promise<boolean> {
+    async encolarSimulacion(simulacionDTO: SimulacionDTO, promesaResultadoSimulacion: Promise<string>): Promise<boolean> {
 
         await this.mutex.runExclusive(async() => {
             this.colaSimulaciones.push(simulacionDTO);
