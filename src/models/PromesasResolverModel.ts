@@ -1,0 +1,1 @@
+export type PromesasResolverModel<T> = (value: T) => void;

@@ -1,13 +1,9 @@
 import { Request, Response } from "express";
-import { SimulacionesService } from "../services/simulacionesService";
 import { Inicializaciones } from "../utils/inicializaciones";
 
 export class SimuladoresController {   
-    
-    //private static simulacionesService: SimulacionesService;
 
-    constructor() {
-        //SimuladoresController.simulacionesService = Inicializaciones.simulacionesService;
+    constructor() {        
     }
   
     public async simular(req: Request, res: Response): Promise<void> {
@@ -24,5 +20,5 @@ export class SimuladoresController {
                      "error" : `${error.message}`});
             }
         }        
-  }
+    }
 }

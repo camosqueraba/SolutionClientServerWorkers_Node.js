@@ -1,14 +1,13 @@
-import { Server, Socket } from "socket.io";
+import { Server } from "socket.io";
 import { SimulacionDTO } from "../models/simulacionDTO";
-import { ColaSimulacionesService } from './colaSimulacionesService';
 import { WorkerService } from './workerService';
 import { Mutex } from "async-mutex";
 import { Inicializaciones } from "../utils/inicializaciones";
+import { PromesasResolverModel } from "../models/PromesasResolverModel";
 
-export class SimulacionesService {
-        
-    //private simulacionesPendientes: Map<string, {resolve: (value: any) => void, reject: (reason?: any) => void}>;
-    private simulacionesPendientes: Map<string, Promise<string>>;
+export class SimulacionesService {        
+   
+    private simulacionesPendientes: Map<string, PromesasResolverModel<string>>;
     private colaSimulaciones: Array<SimulacionDTO>;
     private mutex = new Mutex();
     
@@ -28,9 +27,11 @@ export class SimulacionesService {
             console.log(`SimulacionesService -> AtenderSimulacion - peticionid: ${peticionid} RECIBIDA`);
             
             const promesaEspera = this.maximaEsperaRespuesta(30000);
-            const promesaResultadoSimulacion =  new Promise<string>( async (resolve, reject) => {});
+            const promesaResultadoSimulacion =  new Promise<string>( async (resolve) => {
+                this.simulacionesPendientes.set(peticionid, resolve);
+            });
             
-            const encolada: boolean = await this.encolarSimulacion(simulacion, promesaResultadoSimulacion);
+            const encolada: boolean = await this.encolarSimulacion(simulacion);
             
             if (!encolada) 
                 return "ERROR ENCOLANDO";
@@ -38,14 +39,12 @@ export class SimulacionesService {
             console.log(`SimulacionesService -> AtenderSimulacion - peticionid: ${peticionid} ENCOLADA`);
 
             this.despacharSimulaciones();
-
-            
-            
         
             await Promise.race([promesaEspera, promesaResultadoSimulacion]).then((value) => {
                 respuesta = value;
             });
 
+            console.log(`SimulacionesService -> AtenderSimulacion - peticionid: ${peticionid} FINALIZADA CON RESPUESTA: ${respuesta}`);
             return respuesta;
 
         } 
@@ -64,99 +63,27 @@ export class SimulacionesService {
 
             const worker = Inicializaciones.workerService.findAvailable(datosSimulacion.idArchivo);
             if (!worker) return "no workers available";
-
-            //await this.cola.desencolarSimulacion();
-            this.workerService.setAvailable(worker.id, false);
-
-            this.conexionSocket.to(worker.socketId).emit("job", {
-                idPeticion: datosSimulacion.idPeticion,
-                data: datosSimulacion.data
-            });
             
-            //await this.tryDispatch();
+            this.workerService.setAvailable(worker.id, false);
+            console.log(`SimulacionesService -> AtenderSimulacion - peticionid: ${datosSimulacion.idPeticion} ASIGNADA A WORKER: ${worker.id}`);
+           
+            this.conexionSocket.to(worker.socketId).emit("job", datosSimulacion);          
+            
         }
         
-    }
-
-   /*
-    async tryDispatch(): Promise<void> {
-        const job = await this.cola.peekSimulacion();
-        if (!job) return;
-
-        const worker = this.workerService.findAvailable(job.idArchivo);
-        if (!worker) return;
-
-        await this.cola.desencolarSimulacion();
-
-        this.simulacionesPendientes.set(job.idPeticion, {
-        resolve: (result: any) => {
-            // Handle job completion
-        },
-        reject: (reason?: any) => {
-            // Handle job rejection
-        }
-    });
-
-    this.workerService.setAvailable(worker.id, false);
-
-    this.io.to(worker.socketId).emit("job", {
-      jobId: job.idPeticion,
-      payload: job.data
-    });
-    }
-    */
+    }   
     
     completeJob(jobId: string, result: any) {
-        let job = this.simulacionesPendientes.get(jobId);
-        if (job) {
-            job = Promise.resolve(result);            
-            this.simulacionesPendientes.delete(jobId);
-        }
-    }
-
-    /*
-    async gestionarSimulacion(datosSimulacion: SimulacionDTO): Promise<string> {
-      
         
-        let respuesta : string = "ERROR";
-        console.log("PeticionService -> AtenderPeticion: RECIBIDA:");
+        let promesaResultadoSimulacion = this.simulacionesPendientes.get(jobId);
         
-        const promesaEspera = this.maximaEsperaRespuesta(2500);
-        const resultadoSimulacion =  new Promise<string>( async (resolve, reject) => {
-            const respuestaSimulacion = await this.gestionarSimulacionV2(datosSimulacion);
-            resolve(respuestaSimulacion);
-        });
-
-        
-        await Promise.race([promesaEspera, resultadoSimulacion]).then((value) => {
-            respuesta = value;
-        });
-        
-
-        return respuesta;
-    }
-    */
-
-    /*
-    async gestionarSimulacionV2(datosSimulacion: SimulacionDTO): Promise<string> {
-
-        const workerDisponible  = this.workerService.findAvailable(datosSimulacion.idArchivo);
-
-        if (!workerDisponible) {
-            //await this.cola.encolarSimulacion(datosSimulacion);
-            return "NO BOT";
+        if (!promesaResultadoSimulacion) {
+            return;
         }
 
-        this.workerService.setAvailable(workerDisponible.id, false);
-
-        this.io.to(workerDisponible.socketId).emit("job", {
-            idPeticion: datosSimulacion.idPeticion,
-            data: datosSimulacion.data
-        });
-
-        return `OK RAPIDO ${datosSimulacion.idPeticion}`;
-    }
-    */
+        promesaResultadoSimulacion(result);
+        this.simulacionesPendientes.delete(jobId);
+    }    
 
     async delay(time: number) : Promise<string> {
         return new Promise((resolve, reject) => {
@@ -174,10 +101,9 @@ export class SimulacionesService {
         });
     }
 
-    async encolarSimulacion(simulacionDTO: SimulacionDTO, promesaResultadoSimulacion: Promise<string>): Promise<boolean> {
+    async encolarSimulacion(simulacionDTO: SimulacionDTO): Promise<boolean> {
 
         await this.mutex.runExclusive(async() => {
-            this.simulacionesPendientes.set(simulacionDTO.idPeticion, promesaResultadoSimulacion);
             this.colaSimulaciones.push(simulacionDTO);
         });
 

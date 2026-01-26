@@ -33,7 +33,7 @@ export class WorkerController {
           available: true
         });
 
-        console.log(`Worker registrado: ${data.workerId}`);
+        console.log(`Worker registrado: ${data.workerId} con tipos: ${data.supportedTypes.join(", ")}`);
         this.dispatcher.despacharSimulaciones();
       });
 
@@ -42,12 +42,12 @@ export class WorkerController {
        */
       socket.on("jobResult", (data: {
         workerId: string;
-        jobId: string;
+        peticionId: string;
         result: any;
       }) => {
 
         this.workerService.setAvailable(data.workerId, true);
-        this.dispatcher.completeJob(data.jobId, data.result);
+        this.dispatcher.completeJob(data.peticionId, data.result);
         this.dispatcher.despacharSimulaciones();
       });
 

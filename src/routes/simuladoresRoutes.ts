@@ -1,5 +1,5 @@
 import express from "express";
-import { body, validationResult } from "express-validator";
+import { body } from "express-validator";
 import { validacionData } from "./../middlewares/validacionDatosSimulacion";
 import { SimuladoresController }   from "../controllers/simuladoresController";
 import { Inicializaciones } from "../utils/inicializaciones";
