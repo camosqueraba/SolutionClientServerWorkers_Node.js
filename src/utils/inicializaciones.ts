@@ -4,6 +4,7 @@ import { WorkerService } from "../services/workerService";
 import { WorkerController } from "../controllers/workerController";
 import { SimuladoresRoutes } from "../routes/simuladoresRoutes";
 import { Server, Socket } from "socket.io";
+import { ColaSimulacionesService } from "../services/colaSimulacionesService";
 export class Inicializaciones {
    
     public static workerService : WorkerService;
@@ -12,6 +13,7 @@ export class Inicializaciones {
     public static simuladoresRoutes :SimuladoresRoutes;
     public static workerController : WorkerController;
     public static conexionSocket = null as any;
+    public static colaSimulacionesService : ColaSimulacionesService;
 
     constructor(socketServer: Server) {
 
@@ -22,9 +24,11 @@ export class Inicializaciones {
 
         this.conexionSocket = socketServer;
         this.workerService = new WorkerService();
-        this.simulacionesService = new SimulacionesService(this.workerService, this.conexionSocket);
-        this.simuladoresController = new SimuladoresController();
-        this.simuladoresRoutes = new SimuladoresRoutes();
+        this.colaSimulacionesService = new ColaSimulacionesService();
+        this.simulacionesService = new SimulacionesService(this.colaSimulacionesService, this.workerService, this.conexionSocket);
         this.workerController = new WorkerController(this.conexionSocket, this.workerService, this.simulacionesService);
+        this.simuladoresController = new SimuladoresController();        
+        this.simuladoresRoutes = new SimuladoresRoutes(this.simuladoresController);       
+        
     }   
 }

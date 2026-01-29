@@ -15,7 +15,7 @@ app.use(logger('dev'));
 const port = 3000;
 const httpServer = http.createServer(app);
 const conexionSocket = new Server(httpServer, { cors: { origin: "*" },
-  transports: ["websocket"] });
+  transports: ["websocket" , "polling"] });
 
 
 Inicializaciones.inicializarServicios(conexionSocket);

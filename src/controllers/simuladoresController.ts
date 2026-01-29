@@ -2,14 +2,15 @@ import { Request, Response } from "express";
 import { Inicializaciones } from "../utils/inicializaciones";
 
 export class SimuladoresController {   
-
+   
     constructor() {        
     }
   
     public async simular(req: Request, res: Response): Promise<void> {
         try {
 
-            const simulacionDTO = req.body;            
+            const simulacionDTO = req.body;
+
             const respuesta = await Inicializaciones.simulacionesService.atenderSimulacion(simulacionDTO);
             res.json({ message: respuesta });
 
